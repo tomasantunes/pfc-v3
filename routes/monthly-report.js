@@ -184,7 +184,7 @@ router.get("/export-monthly-report", async (req, res) => {
     const expenses = await getLast12MonthsExpenses();
     const lastMonthExpense = numberValue(expenses[0]?.monthly_sum);
     const incomePerMonth = numberValue(reportData.estimated.incomePerMonth);
-    const expenseBenefitsMonthly = numberValue(reportData.estimated.expenseBenefitsPerYear) / 12;
+    const expenseBenefitsMonthly = numberValue(reportData.estimated.benefitsPerYear) / 12;
     const portfolioDistribution = buildPortfolioDistribution(
       reportData.distributionRows,
       reportData.cryptocurrency,
