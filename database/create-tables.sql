@@ -227,6 +227,8 @@ CREATE TABLE credit_and_debt (
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+ALTER TABLE credit_and_debt ADD COLUMN last_credit_payment DECIMAL(17, 2);
+
 CREATE TABLE inventory (
     id INT(11) AUTO_INCREMENT PRIMARY KEY,
     item_name VARCHAR(255) NOT NULL,
@@ -274,3 +276,8 @@ CREATE TABLE extra_expenses (
     date DATE NOT NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+ALTER TABLE t212_portfolio_snapshot_positions ADD COLUMN asset_type VARCHAR(256) DEFAULT NULL;
+ALTER TABLE revolut_portfolio_snapshot_positions ADD COLUMN asset_type VARCHAR(256) DEFAULT NULL;
+ALTER TABLE t212_account_activity ADD COLUMN asset_type VARCHAR(256) DEFAULT NULL;
+ALTER TABLE revolut_account_activity ADD COLUMN asset_type VARCHAR(256) DEFAULT NULL;
