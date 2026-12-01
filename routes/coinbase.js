@@ -110,7 +110,7 @@ router.get("/get-portfolio-snapshots-coinbase", async (req, res) => {
           a.value
       FROM coinbase_portfolio_snapshot_headers h
       LEFT JOIN coinbase_portfolio_snapshot_assets a ON h.id = a.snapshot_id
-      ORDER BY h.created_at DESC, a.name ASC
+      ORDER BY h.created_at DESC, h.id DESC, a.name ASC
   `;
 
   const [rows] = await con2.execute(query);
@@ -118,14 +118,23 @@ router.get("/get-portfolio-snapshots-coinbase", async (req, res) => {
   const groupedData = {};
 
   rows.forEach(row => {
-      const key = `${row.snapshot_date} - Balance: ${row.balance}`;
+      let key = `${row.snapshot_date} - Balance: ${row.balance}`;
+
+      // Keep snapshots with the same date and balance apart, so each one is edited separately.
+      if (groupedData[key] && groupedData[key].snapshot_id !== row.id) {
+          key += ` (#${row.id})`;
+      }
 
       if (!groupedData[key]) {
-          groupedData[key] = [];
+          groupedData[key] = {
+              snapshot_id: row.id,
+              balance: row.balance,
+              items: []
+          };
       }
 
       if (row.name) {
-          groupedData[key].push({
+          groupedData[key].items.push({
               id: row.id,
               name: row.name,
               deposit: parseFloat(row.deposit),
@@ -136,6 +145,59 @@ router.get("/get-portfolio-snapshots-coinbase", async (req, res) => {
   });
 
   res.json({status: "OK", data: groupedData});
+});
+
+router.post("/update-portfolio-snapshot-coinbase", async (req, res) => {
+  if (!req.session.isLoggedIn) {
+    res.json({status: "NOK", error: "Invalid Authorization."});
+    return;
+  }
+
+  const snapshotId = req.body.id;
+  const balance = req.body.balance;
+  const assets = req.body.assets || [];
+  const emptyToNull = (value) => value === "" || value === undefined ? null : value;
+  let connection;
+
+  try {
+    connection = await con2.getConnection();
+    await connection.beginTransaction();
+
+    const [result] = await connection.query(
+      "UPDATE coinbase_portfolio_snapshot_headers SET balance = ? WHERE id = ?",
+      [emptyToNull(balance), snapshotId]
+    );
+    if (result.affectedRows === 0) {
+      throw new Error("Coinbase portfolio snapshot not found: " + snapshotId);
+    }
+
+    await connection.query(
+      "DELETE FROM coinbase_portfolio_snapshot_assets WHERE snapshot_id = ?",
+      [snapshotId]
+    );
+
+    for (const asset of assets) {
+      await connection.query(
+        "INSERT INTO coinbase_portfolio_snapshot_assets (snapshot_id, name, deposit, quantity, value) VALUES (?, ?, ?, ?, ?)",
+        [snapshotId, asset.name, emptyToNull(asset.deposit), emptyToNull(asset.quantity), emptyToNull(asset.value)]
+      );
+    }
+
+    await connection.commit();
+    res.json({status: "OK", data: "Portfolio snapshot has been updated successfully."});
+  }
+  catch (err) {
+    if (connection) {
+      await connection.rollback();
+    }
+    console.log(err);
+    res.json({status: "NOK", error: "There was an error updating the portfolio snapshot."});
+  }
+  finally {
+    if (connection) {
+      connection.release();
+    }
+  }
 });
 
 module.exports = router;

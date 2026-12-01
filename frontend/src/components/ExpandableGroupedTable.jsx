@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 
 const hiddenFields = ['id', 'snapshot_id', 'snapshot_balance', 'snapshot_profit'];
-const editableFields = ['name', 'asset_type', 'price', 'quantity', 'value', 'return'];
+const defaultPositionFields = ['name', 'asset_type', 'price', 'quantity', 'value', 'return'];
+const defaultHeaderFields = ['balance', 'profit'];
 
 const getDisplayKeys = (item) => Object.keys(item).filter(key => !hiddenFields.includes(key));
 
@@ -35,16 +36,11 @@ const getSnapshotHeaderValue = (snapshot, groupName, key) => {
   return match ? match[1].trim() : '';
 };
 
-const getEmptyPosition = () => ({
-  name: '',
-  asset_type: '',
-  price: '',
-  quantity: '',
-  value: '',
-  return: ''
-});
+const pickFields = (source, fields) => Object.fromEntries(fields.map(field => [field, source[field] ?? '']));
 
-const ExpandableGroupedTable = ({tableData, tableHeaders, title, onSaveSnapshot}) => {
+const getFieldLabel = (field) => field.charAt(0).toUpperCase() + field.slice(1);
+
+const ExpandableGroupedTable = ({tableData, tableHeaders, title, onSaveSnapshot, positionFields = defaultPositionFields, headerFields = defaultHeaderFields, addLabel = "Add Position"}) => {
   // State to track which groups are expanded
   const [expandedGroups, setExpandedGroups] = useState({});
   const [editingGroups, setEditingGroups] = useState({});
@@ -69,16 +65,8 @@ const ExpandableGroupedTable = ({tableData, tableHeaders, title, onSaveSnapshot}
     setEditValues(prev => ({
       ...prev,
       [groupName]: {
-        balance: getSnapshotHeaderValue(snapshot, groupName, 'balance'),
-        profit: getSnapshotHeaderValue(snapshot, groupName, 'profit'),
-        positions: snapshot.items.map(item => ({
-          name: item.name ?? '',
-          asset_type: item.asset_type ?? '',
-          price: item.price ?? '',
-          quantity: item.quantity ?? '',
-          value: item.value ?? '',
-          return: item.return ?? ''
-        }))
+        ...Object.fromEntries(headerFields.map(field => [field, getSnapshotHeaderValue(snapshot, groupName, field)])),
+        positions: snapshot.items.map(item => pickFields(item, positionFields))
       }
     }));
   };
@@ -138,7 +126,7 @@ const ExpandableGroupedTable = ({tableData, tableHeaders, title, onSaveSnapshot}
         ...prev[groupName],
         positions: [
           ...prev[groupName].positions,
-          getEmptyPosition()
+          pickFields({}, positionFields)
         ]
       }
     }));
@@ -209,14 +197,12 @@ const ExpandableGroupedTable = ({tableData, tableHeaders, title, onSaveSnapshot}
                   <tr className="table-light">
                     <td colSpan={colSpan}>
                       <div className="row g-2">
-                        <div className="col-md-3">
-                          <label className="form-label fw-bold">Balance</label>
-                          <input type="text" className="form-control form-control-sm" value={editValues[groupName]?.balance || ''} onChange={(e) => handleHeaderChange(groupName, 'balance', e.target.value)} />
-                        </div>
-                        <div className="col-md-3">
-                          <label className="form-label fw-bold">Profit</label>
-                          <input type="text" className="form-control form-control-sm" value={editValues[groupName]?.profit || ''} onChange={(e) => handleHeaderChange(groupName, 'profit', e.target.value)} />
-                        </div>
+                        {headerFields.map(field => (
+                          <div className="col-md-3" key={field}>
+                            <label className="form-label fw-bold">{getFieldLabel(field)}</label>
+                            <input type="text" className="form-control form-control-sm" value={editValues[groupName]?.[field] ?? ''} onChange={(e) => handleHeaderChange(groupName, field, e.target.value)} />
+                          </div>
+                        ))}
                       </div>
                     </td>
                   </tr>
@@ -225,10 +211,10 @@ const ExpandableGroupedTable = ({tableData, tableHeaders, title, onSaveSnapshot}
                 {/* Expandable Group Rows */}
                 {expandedGroups[groupName] && (editingGroups[groupName] ? editValues[groupName]?.positions : items).map((item, itemIndex) => (
                   <tr key={`${groupName}-${itemIndex}`} className="table-light">
-                    {(editingGroups[groupName] ? editableFields : getDisplayKeys(item)).map((key, index) => (
+                    {(editingGroups[groupName] ? positionFields : getDisplayKeys(item)).map((key, index) => (
                       <td key={index}>
                         {editingGroups[groupName] ? (
-                          <input type="text" className="form-control form-control-sm" value={item[key] || ''} onChange={(e) => handlePositionChange(groupName, itemIndex, key, e.target.value)} />
+                          <input type="text" className="form-control form-control-sm" value={item[key] ?? ''} onChange={(e) => handlePositionChange(groupName, itemIndex, key, e.target.value)} />
                         ) : (
                           item[key]
                         )}
@@ -247,7 +233,7 @@ const ExpandableGroupedTable = ({tableData, tableHeaders, title, onSaveSnapshot}
                 {expandedGroups[groupName] && editingGroups[groupName] && (
                   <tr className="table-light">
                     <td colSpan={colSpan} className="text-end">
-                      <button className="btn btn-success btn-sm" onClick={() => addPosition(groupName)}>Add Position</button>
+                      <button className="btn btn-success btn-sm" onClick={() => addPosition(groupName)}>{addLabel}</button>
                     </td>
                   </tr>
                 )}
