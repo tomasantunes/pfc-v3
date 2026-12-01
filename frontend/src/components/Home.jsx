@@ -22,6 +22,12 @@ export default function Home() {
   const [averageWeeklyExpense, setAverageWeeklyExpense] = useState("");
   const [averageHourlyExpense, setAverageHourlyExpense] = useState("");
   const [averageAnnualExpense, setAverageAnnualExpense] = useState("");
+  const [averageCashExpensesLast3Months, setAverageCashExpensesLast3Months] = useState({
+    monthly: "0",
+    weekly: "0",
+    daily: "0",
+    hourly: "0"
+  });
   const [cryptoProfit, setCryptoProfit] = useState("");
   const [t212CurrentYearlyProfit, setT212CurrentYearlyProfit] = useState("");
   const [t212CurrentYearBalancePercentage, setT212CurrentYearBalancePercentage] = useState("");
@@ -78,6 +84,7 @@ export default function Home() {
     interest_rate: "",
     time_to_payoff_months: ""
   });
+  const [portfolioDistribution, setPortfolioDistribution] = useState([]);
   const [isExportingMonthlyReport, setIsExportingMonthlyReport] = useState(false);
   const [currentYear, setCurrentYear] = useState(new Date().getFullYear());
 
@@ -121,6 +128,21 @@ export default function Home() {
 
   function getAverageAnnualExpense() {
     setAverageAnnualExpense((Number(averageMonthlyExpense) * 12).toFixed(2));
+  }
+
+  function getAverageCashExpensesLast3Months() {
+    axios.get(config.BASE_URL + "/get-average-cash-expenses-last-3-months")
+    .then(function(response) {
+      if (response.data.status == "OK") {
+        setAverageCashExpensesLast3Months(response.data.data);
+      }
+      else {
+        showError(response.data.error);
+      }
+    })
+    .catch(function(err) {
+      showError(err.message);
+    });
   }
 
   function getCryptoProfit() {
@@ -624,6 +646,23 @@ export default function Home() {
     });
   }
 
+  function getPortfolioDistribution() {
+    axios.get(config.BASE_URL + "/get-portfolio-distribution")
+    .then(function(response) {
+      if (response.data.status == "OK") {
+        setPortfolioDistribution(response.data.data);
+      }
+      else {
+        setPortfolioDistribution([]);
+        showError(response.data.error);
+      }
+    })
+    .catch(function(err) {
+      setPortfolioDistribution([]);
+      showError(err.message);
+    });
+  }
+
   function getBenefitsExpenses() {
     if (!estimatedData.benefitsPerYear || estimatedData.benefitsPerYear == "") return;
     setBenefitsAnnualExpense(estimatedData.benefitsPerYear);
@@ -895,6 +934,7 @@ export default function Home() {
     getNetWorth();
     getAverageMonthlyExpense();
     getAverageDailyExpense();
+    getAverageCashExpensesLast3Months();
     getCryptoProfit();
     getT212YearlyProfit();
     getT212CurrentReturn();
@@ -902,6 +942,7 @@ export default function Home() {
     getRevolutYearlyProfit();
     getRevolutCurrentReturn();
     getTotalInventoryValue();
+    getPortfolioDistribution();
     getExpenseLast12Months();
     getEstimatedData();
     getCreditAndDebtData();
@@ -1007,6 +1048,14 @@ export default function Home() {
                 <p><b>{i18n("Average Hourly Expense")}:</b> {averageHourlyExpense}€</p>
               </div>
               <hr />
+              <h3>{i18n("Average Cash Expenses Last 3 Months")}</h3>
+              <div className="row">
+                <p><b>{i18n("Average Monthly Expense")}:</b> {averageCashExpensesLast3Months.monthly}€</p>
+                <p><b>{i18n("Average Weekly Expense")}:</b> {averageCashExpensesLast3Months.weekly}€</p>
+                <p><b>{i18n("Average Daily Expense")}:</b> {averageCashExpensesLast3Months.daily}€</p>
+                <p><b>{i18n("Average Hourly Expense")}:</b> {averageCashExpensesLast3Months.hourly}€</p>
+              </div>
+              <hr />
               <h3>{i18n("Benefits Expenses")}</h3>
               <div className="row">
                 <p><b>{i18n("Benefits Annual Expense")}:</b> {benefitsAnnualExpense}€</p>
@@ -1018,6 +1067,34 @@ export default function Home() {
             </div>
           </div>
           <div className="col-md-8">
+            <div className="dashboard-section mb-3">
+              <h2>{i18n("Portfolio Distribution")}</h2>
+              <div className="table-responsive">
+                <table className="table table-striped table-hover">
+                  <thead>
+                    <tr>
+                      <th>{i18n("Asset Type")}</th>
+                      <th className="text-end">{i18n("Amount")}</th>
+                      <th className="text-end">{i18n("Percentage")}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {portfolioDistribution.map((row) => (
+                      <tr key={row.assetType}>
+                        <td>{row.assetType}</td>
+                        <td className="text-end">
+                          {Number(row.amount).toLocaleString(undefined, {
+                            style: "currency",
+                            currency: "EUR"
+                          })}
+                        </td>
+                        <td className="text-end">{Number(row.percentage).toFixed(2)}%</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
             <div className="dashboard-section mb-3">
               <h2>{i18n("Net Worth Over Time")}</h2>
               <NetWorthChart title={i18n("Net Worth")} netWorthData={netWorthChartData} />
