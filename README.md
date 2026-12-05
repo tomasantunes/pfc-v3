@@ -142,11 +142,21 @@ Esta aplicação assume que o BPI é a conta principal e as outras são secundá
 - Preencher o campo "Profit" com o retorno atual, seja ele positivo ou negativo.
 - Preencher o campo "Deposit" com o valor total de depósito que efetuou neste site.
 
+#### Crédito e Dívida
+
+- Preencher o campo "Total Debt"
+- Preencher o campo "Last Credit Payment"
+
+#### Guardar Snapshot do Património
+
+- Em cada mês depois de importar os extratos e preencher os resumos deverá clicar no botão "Guardar Património" debaixo do gráfico do património de modo a poder visualizar a variação do património ao longo dos meses.
+
 #### Painel de Estatísticas
 
 ##### Retornos
 
 - O Património inclui os saldos da Trading 212 e do Revolut de acordo com os resumos de portfolio e no Revolut também as contas à ordem do Santander, BPI e Revolut, mais poupanças e dinheiro.
+- O património é calculado á data atual.
 - As vendas da T212, se forem reinvestidas irão-se refletir no saldo T212. Se não terão que ser transferidas para o BPI ou Santander de modo a serem refletidas no Património.
 - No Revolut poderá transferir o valor dessas vendas para a conta à ordem Revolut e será contabilizado ou poderá reinvestir.
 - Se tiver dinheiro na conta de ações da Revolut que não esteja investido (ativo Euros) este não será contabilizado a não ser que o preencha em "Saldo de outras carteiras" na página "Poupanças".
@@ -154,7 +164,6 @@ Esta aplicação assume que o BPI é a conta principal e as outras são secundá
 - O lucro de criptomoedas também está incluído no património de acordo com os resumos do Coinbase, Binance e Polymarket. Este valor é ao longo de todo o tempo e não apenas por ano.
 - O Valor Total do Inventário não está incluído no Património.
 - Os campos que têm um lápis à frente podem ser editados.
-- Em cada mês depois de importar os extratos e preencher os resumos deverá clicar no botão "Guardar Património" debaixo do gráfico do património de modo a poder visualizar a variação do património ao longo dos meses.
 
 ##### Despesas
 
@@ -166,7 +175,7 @@ Se clicar em "Exportar relatório mensal" será descarregado um PDF com o relat�
 
 ### Outros
 
-Na página Outros pode adicionar despesas extra que tenha em outras contas sem ser o BPI ou o Coinbase.
+Na página Outros pode adicionar despesas extra e rendimentos extra que tenha em outras contas sem ser o BPI ou o Coinbase.
 
 ### Inventário
 
@@ -174,7 +183,7 @@ O inventário tem que ser submetido a partir da aplicação Science RPG e no PFC
 
 ### Objetivos
 
-Na página Objetivos pode escrever objetivos SMART para as suas finanmças pessoais.
+Na página Objetivos pode escrever objetivos SMART para as suas finanças pessoais.
 
 ### Rastreador de Despesas
 
@@ -182,4 +191,4 @@ Nesta página pode visualizar os dados da aplicação mobile Expense Tracker.
 
 ### Orçamentos
 
-Nesta página pode definir orçamentos com a receita total e as despesas por categoria e ver um gráfico circular para esse orçamento. 
+Nesta página pode definir orçamentos com a receita total e as despesas por categoria, classe e unidade e ver um gráfico circular para esse orçamento. 

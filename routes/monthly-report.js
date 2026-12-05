@@ -111,9 +111,10 @@ async function getLatestRows() {
       ORDER BY asset_type
     `),
     con2.execute(`
-      SELECT
-        COALESCE((SELECT balance FROM coinbase_portfolio_snapshot_headers ORDER BY created_at DESC LIMIT 1), 0) +
-        COALESCE((SELECT balance FROM binance_portfolio_snapshot_headers ORDER BY created_at DESC LIMIT 1), 0) AS cryptocurrency
+      SELECT COALESCE(
+        (SELECT balance FROM coinbase_portfolio_snapshot_headers ORDER BY created_at DESC LIMIT 1),
+        0
+      ) AS cryptocurrency
     `),
     con2.execute("SELECT cash, savings_accounts_total, other_wallets_balance FROM savings ORDER BY created_at DESC LIMIT 1")
   ]);
@@ -172,6 +173,26 @@ function createdAtLabel(value, fallbackIndex) {
   if (Number.isNaN(date.getTime())) return `Snapshot ${fallbackIndex + 1}`;
   return `${String(date.getMonth() + 1).padStart(2, "0")}/${date.getFullYear()}`;
 }
+
+router.get("/get-portfolio-distribution", async (req, res) => {
+  if (!req.session.isLoggedIn) {
+    return res.json({status: "NOK", error: "Invalid Authorization."});
+  }
+
+  try {
+    const reportData = await getLatestRows();
+    const portfolioDistribution = buildPortfolioDistribution(
+      reportData.distributionRows,
+      reportData.cryptocurrency,
+      reportData.savings
+    );
+
+    res.json({status: "OK", data: portfolioDistribution});
+  } catch (err) {
+    console.error("Error fetching portfolio distribution:", err);
+    res.status(500).json({status: "NOK", error: "Error fetching portfolio distribution."});
+  }
+});
 
 router.get("/export-monthly-report", async (req, res) => {
   if (!req.session.isLoggedIn) {

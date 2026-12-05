@@ -7,8 +7,12 @@ import Flatpickr from "react-flatpickr";
 import Swal from 'sweetalert2';
 import withReactContent from 'sweetalert2-react-content';
 import ExpandableGroupedTable from './ExpandableGroupedTable';
+import PortfolioBalanceChart from './PortfolioBalanceChart';
 
 const MySwal = withReactContent(Swal);
+
+const snapshotAssetFields = ["name", "deposit", "quantity", "value"];
+const snapshotHeaderFields = ["balance"];
 
 export default function Coinbase() {
   const [newBalance, setNewBalance] = useState();
@@ -163,6 +167,27 @@ export default function Coinbase() {
     });
   }
 
+  const handleUpdatePortfolioSnapshot = (snapshotId, updatedValues) => {
+    axios.post(config.BASE_URL + "/update-portfolio-snapshot-coinbase", {
+      id: snapshotId,
+      balance: updatedValues.balance,
+      assets: updatedValues.positions
+    })
+    .then(function (response) {
+      if (response.data.status == "OK") {
+        MySwal.fire("Portfolio snapshot has been updated.");
+        loadPortfolioSnapshots();
+        getLastSnapshot();
+      }
+      else {
+        MySwal.fire("Error: " + response.data.error);
+      }
+    })
+    .catch(function(err) {
+      MySwal.fire("Error: " + err.message);
+    });
+  };
+
   const handleAssetChange = (index, field, value) => {
     const updated = [...newAssets];
     updated[index] = {
@@ -259,8 +284,11 @@ export default function Coinbase() {
       </div>
       <div className="row">
         {portfolioSnapshots &&
-          <ExpandableGroupedTable tableData={portfolioSnapshots} tableHeaders={["Name", "Deposit", "Quantity", "Value"]} title={i18n("Coinbase Snapshots")} />
+          <ExpandableGroupedTable tableData={portfolioSnapshots} tableHeaders={["Name", "Deposit", "Quantity", "Value"]} title={i18n("Coinbase Snapshots")} onSaveSnapshot={handleUpdatePortfolioSnapshot} positionFields={snapshotAssetFields} headerFields={snapshotHeaderFields} addLabel="Add Asset" />
         }
+      </div>
+      <div className="row">
+        <PortfolioBalanceChart portfolioSnapshots={portfolioSnapshots} chartId="coinbase-portfolio-balance" />
       </div>
       <div className="row">
         <div class="col-12">
