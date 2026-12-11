@@ -87,6 +87,60 @@ export default function Totals() {
     });
   }
 
+  function recalculateTotals() {
+    MySwal.fire({
+      title: i18n("Recalculate all months?"),
+      text: i18n("Return, expense and balance of every month until last month will be recalculated from the movements and snapshots. Manual edits to these values will be overwritten. Net worth is kept."),
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonText: i18n("Recalculate"),
+      cancelButtonText: i18n("Cancel"),
+    })
+    .then(function(choice) {
+      if (!choice.isConfirmed) return;
+      MySwal.fire({title: i18n("Recalculating..."), allowOutsideClick: false, didOpen: () => MySwal.showLoading()});
+      axios.post(config.BASE_URL + "/recalculate-totals")
+      .then(function(response) {
+        if (response.data.status == "OK") {
+          var s = response.data.data;
+          cancelEditing();
+          getTotals();
+          MySwal.fire({
+            title: i18n("Totals recalculated"),
+            icon: s.duplicates.length > 0 ? "warning" : "success",
+            html: (
+              <div>
+                {s.months < 1 ? <p>{i18n("No movements or snapshots found.")}</p> :
+                  <table className="table table-sm text-start">
+                    <tbody>
+                      <tr><td>{i18n("Months")}</td><td>{s.months} ({s.first_month} — {s.last_month})</td></tr>
+                      <tr><td>{i18n("Rows updated")}</td><td>{s.updated}</td></tr>
+                      <tr><td>{i18n("Rows added")}</td><td>{s.inserted}</td></tr>
+                    </tbody>
+                  </table>
+                }
+                {s.duplicates.length > 0 &&
+                  <div className="text-start">
+                    <p><b>{i18n("These months have more than one row. Only the latest was updated:")}</b></p>
+                    <ul>
+                      {s.duplicates.map((d) => <li key={d.month}>{d.month}: {d.rows.join(", ")}</li>)}
+                    </ul>
+                  </div>
+                }
+              </div>
+            ),
+          });
+        }
+        else {
+          MySwal.fire(response.data.error);
+        }
+      })
+      .catch(function(err) {
+        MySwal.fire(err.message);
+      });
+    });
+  }
+
   useEffect(() => {
     getTotals();
   }, []);
@@ -97,6 +151,9 @@ export default function Totals() {
       <div className="container-fluid">
         <h3 className="mt-3">{i18n("Totals")}</h3>
         <p><small>{i18n("A row is added each time you save the net worth on the Home page.")}</small></p>
+        <div className="mb-3">
+          <button type="button" className="btn btn-secondary" onClick={recalculateTotals} disabled={editingId !== null}>{i18n("Recalculate All Months")}</button>
+        </div>
         <div className="table-responsive">
           <table className="table table-sm table-bordered align-middle" style={{fontSize: "0.85em"}}>
             <thead>

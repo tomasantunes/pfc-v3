@@ -1,7 +1,7 @@
 var express = require('express');
 var router = express.Router();
 const database = require('../libs/database');
-const {TOTALS_FIELDS} = require('../libs/totals');
+const {TOTALS_FIELDS, recalculateAllTotals} = require('../libs/totals');
 
 var {con, con2} = database.getMySQLConnections();
 
@@ -68,6 +68,30 @@ router.post("/update-totals", async (req, res) => {
   catch (err) {
     console.log(err);
     res.json({status: "NOK", error: "There was an error updating the totals."});
+  }
+});
+
+router.post("/recalculate-totals", async (req, res) => {
+  if (!req.session.isLoggedIn) {
+    res.json({status: "NOK", error: "Invalid Authorization."});
+    return;
+  }
+
+  // All months are rewritten together, or none if something fails.
+  const connection = await con2.getConnection();
+  try {
+    await connection.beginTransaction();
+    var summary = await recalculateAllTotals(connection);
+    await connection.commit();
+    res.json({status: "OK", data: summary});
+  }
+  catch (err) {
+    await connection.rollback();
+    console.log(err);
+    res.json({status: "NOK", error: "There was an error recalculating the totals."});
+  }
+  finally {
+    connection.release();
   }
 });
 
