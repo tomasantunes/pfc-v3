@@ -4,6 +4,7 @@ const fs = require("fs");
 const csv = require('fast-csv');
 const utils = require('../libs/utils');
 const database = require('../libs/database');
+const integrity = require('../libs/integrity');
 
 var {con, con2} = database.getMySQLConnections();
 
@@ -377,6 +378,47 @@ router.get("/get-revolut-current-return", async (req, res) => {
   }
 
   res.json({status: "OK", data: Number(profit_revolut).toFixed(2)});
+});
+
+router.get("/revolut/test-account-integrity", async (req, res) => {
+  if (!req.session.isLoggedIn) {
+    res.json({status: "NOK", error: "Invalid Authorization."});
+    return;
+  }
+
+  try {
+    // Pending, reverted and declined movements don't affect the balance.
+    var sql = "SELECT * FROM revolut_mov WHERE saldo IS NOT NULL AND data_fim IS NOT NULL AND UPPER(COALESCE(estado, '')) NOT REGEXP 'PEND|REVERT|RECUS|DECLIN|FAIL|CANCEL' ORDER BY data_fim ASC, id ASC";
+    var result = await con2.query(sql);
+
+    // Each product (current account, savings...) and currency has its own balance.
+    var accounts = {};
+    var order = [];
+    for (var m of result[0]) {
+      var name = (m.produto || "-") + " (" + (m.moeda || "-") + ")";
+      if (!accounts[name]) {
+        accounts[name] = [];
+        order.push(name);
+      }
+      accounts[name].push({
+        id: m.id,
+        date: m.data_fim,
+        description: m.descricao,
+        delta: Number(m.montante || 0) - Number(m.comissao || 0),
+        balance: m.saldo,
+      });
+    }
+
+    var data = order.map((name) => integrity.checkAccount(name, accounts[name]));
+    if (data.length < 1) {
+      data.push(integrity.checkAccount("Revolut", []));
+    }
+    res.json({status: "OK", data: data});
+  }
+  catch (err) {
+    console.log(err);
+    res.json({status: "NOK", error: "There was an error testing the account integrity."});
+  }
 });
 
 module.exports = router;

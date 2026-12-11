@@ -1,6 +1,7 @@
 import React, {useState, useEffect} from 'react';
 import FileUploader from './FileUploader';
 import Navbar from './Navbar';
+import AccountIntegrityButton from './AccountIntegrity';
 import axios from 'axios';
 import config from '../config';
 import {i18n} from '../libs/translations';
@@ -153,6 +154,7 @@ export default function BPI() {
     <>
       <Navbar />
       <div className="container">
+        <AccountIntegrityButton endpoint="/bpi/test-account-integrity" />
         <div className="col-md-4">
           <form onSubmit={submitExcelFile} className="bpi-form mb-3">
             <h3>{i18n("Import XLS BPI")}</h3>

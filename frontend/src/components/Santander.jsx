@@ -1,6 +1,7 @@
 import React, {useState, useEffect} from 'react';
 import FileUploader from './FileUploader';
 import Navbar from './Navbar';
+import AccountIntegrityButton from './AccountIntegrity';
 import axios from 'axios';
 import config from '../config';
 import {i18n} from '../libs/translations';
@@ -191,6 +192,7 @@ export default function Santander() {
     <>
       <Navbar />
       <div className="container">
+        <AccountIntegrityButton endpoint="/santander/test-account-integrity" />
         <div className="santander-form col-md-4 mb-3">
           <div className="row">
               <div className="form-group mb-2">

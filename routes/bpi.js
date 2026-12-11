@@ -3,6 +3,7 @@ var router = express.Router();
 const readerXLS = require('xlsx');
 const utils = require('../libs/utils');
 const database = require('../libs/database');
+const integrity = require('../libs/integrity');
 
 var {con, con2} = database.getMySQLConnections();
 
@@ -142,6 +143,31 @@ router.post("/bpi/toggle-is-expense", (req, res) => {
       res.json({status: "OK", data: "Movement updated successfully."});
     });
   });
+});
+
+router.get("/bpi/test-account-integrity", async (req, res) => {
+  if (!req.session.isLoggedIn) {
+    res.json({status: "NOK", error: "Invalid Authorization."});
+    return;
+  }
+
+  try {
+    // Only movements imported from the extracts (manually added ones are excluded).
+    var sql = "SELECT * FROM bpi_mov WHERE is_original = 1 AND valor IS NOT NULL AND saldo IS NOT NULL ORDER BY data_mov ASC, id ASC";
+    var result = await con2.query(sql);
+    var movements = result[0].map((m) => ({
+      id: m.id,
+      date: m.data_mov,
+      description: m.desc_mov,
+      delta: m.valor,
+      balance: m.saldo,
+    }));
+    res.json({status: "OK", data: [integrity.checkAccount("BPI", movements)]});
+  }
+  catch (err) {
+    console.log(err);
+    res.json({status: "NOK", error: "There was an error testing the account integrity."});
+  }
 });
 
 module.exports = router;

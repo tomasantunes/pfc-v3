@@ -1,6 +1,7 @@
 var express = require('express');
 var router = express.Router();
 const database = require('../libs/database');
+const totals = require('../libs/totals');
 const axios = require('axios');
 const secretConfig = require('../secret-config');
 
@@ -90,8 +91,26 @@ router.post("/save-net-worth", async (req, res) => {
     return;
   }
 
-  var sql = "INSERT INTO net_worth_snapshots (net_worth) VALUES (?)";
-  await con2.query(sql, [net_worth]);
+  // The totals are worked out before the new snapshot is inserted, so their
+  // period starts at the previous save. Both rows are saved together.
+  const connection = await con2.getConnection();
+  try {
+    await connection.beginTransaction();
+    var monthTotals = await totals.computeTotals(connection, net_worth);
+    var sql = "INSERT INTO net_worth_snapshots (net_worth) VALUES (?)";
+    await connection.query(sql, [net_worth]);
+    await totals.insertTotals(connection, monthTotals);
+    await connection.commit();
+  }
+  catch (err) {
+    await connection.rollback();
+    console.log(err);
+    res.json({status: "NOK", error: "There was an error saving the net worth."});
+    return;
+  }
+  finally {
+    connection.release();
+  }
 
   res.json({status: "OK", data: "Net worth saved successfully."});
 });
@@ -104,6 +123,10 @@ router.post("/delete-last-net-worth", async (req, res) => {
 
   var sql = "DELETE FROM net_worth_snapshots ORDER BY created_at DESC LIMIT 1";
   await con2.query(sql);
+
+  // Remove the totals row that was saved with it.
+  var sql2 = "DELETE FROM totals ORDER BY dt_saved_at DESC, id DESC LIMIT 1";
+  await con2.query(sql2);
 
   res.json({status: "OK", data: "Last net worth deleted successfully."});
 });
