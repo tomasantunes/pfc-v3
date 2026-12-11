@@ -119,6 +119,14 @@ export default function Totals() {
                     </tbody>
                   </table>
                 }
+                {s.net_worth_filled.filter((f) => f.source == "balances").length > 0 &&
+                  <div className="text-start">
+                    <p><b>{i18n("No net worth was saved for these months, so it was calculated from the account balances:")}</b></p>
+                    <ul>
+                      {s.net_worth_filled.filter((f) => f.source == "balances").map((f) => <li key={f.month}>{f.month}: {Number(f.net_worth).toFixed(2)}</li>)}
+                    </ul>
+                  </div>
+                }
                 {s.duplicates.length > 0 &&
                   <div className="text-start">
                     <p><b>{i18n("These months have more than one row. Only the latest was updated:")}</b></p>
