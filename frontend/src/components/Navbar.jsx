@@ -73,6 +73,9 @@ export default function Navbar() {
                     <NavLink to="/polymarket" className="nav-link">Polymarket</NavLink>
                 </li>
                 <li class="nav-item">
+                    <NavLink to="/totals" className="nav-link">{i18n("Totals")}</NavLink>
+                </li>
+                <li class="nav-item">
                     <NavLink to="/other" className="nav-link">{i18n("Other")}</NavLink>
                 </li>
             </ul>

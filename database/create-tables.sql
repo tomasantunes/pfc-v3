@@ -303,3 +303,27 @@ ALTER TABLE t212_portfolio_snapshot_positions ADD COLUMN asset_type VARCHAR(256)
 ALTER TABLE revolut_portfolio_snapshot_positions ADD COLUMN asset_type VARCHAR(256) DEFAULT NULL;
 ALTER TABLE t212_account_activity ADD COLUMN asset_type VARCHAR(256) DEFAULT NULL;
 ALTER TABLE revolut_account_activity ADD COLUMN asset_type VARCHAR(256) DEFAULT NULL;
+
+CREATE TABLE totals (
+    id INT(11) AUTO_INCREMENT PRIMARY KEY,
+    bpi_return DECIMAL(17,2) DEFAULT 0,
+    bpi_expense DECIMAL(17,2) DEFAULT 0,
+    bpi_balance DECIMAL(17,2) DEFAULT 0,
+    t212_return DECIMAL(17,2) DEFAULT 0,
+    t212_expense DECIMAL(17,2) DEFAULT 0,
+    t212_balance DECIMAL(17,2) DEFAULT 0,
+    coinbase_return DECIMAL(17,2) DEFAULT 0,
+    coinbase_expense DECIMAL(17,2) DEFAULT 0,
+    coinbase_balance DECIMAL(17,2) DEFAULT 0,
+    santander_return DECIMAL(17,2) DEFAULT 0,
+    santander_expense DECIMAL(17,2) DEFAULT 0,
+    santander_balance DECIMAL(17,2) DEFAULT 0,
+    savings_return DECIMAL(17,2) DEFAULT 0,
+    savings_expense DECIMAL(17,2) DEFAULT 0,
+    savings_balance DECIMAL(17,2) DEFAULT 0,
+    revolut_return DECIMAL(17,2) DEFAULT 0,
+    revolut_expense DECIMAL(17,2) DEFAULT 0,
+    revolut_balance DECIMAL(17,2) DEFAULT 0,
+    net_worth DECIMAL(17,2) DEFAULT 0,
+    dt_saved_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);

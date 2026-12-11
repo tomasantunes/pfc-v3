@@ -202,6 +202,11 @@ var translations = {
     "Movements where the balance doesn't match": {"en-us": "Movements where the balance doesn't match", "pt-pt": "Movimentos em que o saldo não coincide"},
     "The sum of all movements matches the final balance.": {"en-us": "The sum of all movements matches the final balance.", "pt-pt": "A soma de todos os movimentos coincide com o saldo final."},
     "The sum of all movements doesn't match the final balance. Some movements may be missing.": {"en-us": "The sum of all movements doesn't match the final balance. Some movements may be missing.", "pt-pt": "A soma de todos os movimentos não coincide com o saldo final. Poderão faltar movimentos."},
+    "Saved at": {"en-us": "Saved at", "pt-pt": "Guardado em"},
+    "Cancel": {"en-us": "Cancel", "pt-pt": "Cancelar"},
+    "Totals have been updated.": {"en-us": "Totals have been updated.", "pt-pt": "Os totais foram atualizados."},
+    "No totals saved yet.": {"en-us": "No totals saved yet.", "pt-pt": "Ainda não foram guardados totais."},
+    "A row is added each time you save the net worth on the Home page.": {"en-us": "A row is added each time you save the net worth on the Home page.", "pt-pt": "É adicionada uma linha sempre que guarda o património na página inicial."},
 }
 
 export function i18n(text) {
