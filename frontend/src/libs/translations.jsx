@@ -186,6 +186,22 @@ var translations = {
     "Percentage": {"en-us": "Percentage", "pt-pt": "Percentagem"},
     "Coinbase Snapshots": {"en-us": "Coinbase Snapshots", "pt-pt": "Resumos do Coinbase"},
     "Binance Snapshots": {"en-us": "Binance Snapshots", "pt-pt": "Resumos do Binance"},
+    "Test Account Integrity": {"en-us": "Test Account Integrity", "pt-pt": "Testar Integridade da Conta"},
+    "Account Integrity": {"en-us": "Account Integrity", "pt-pt": "Integridade da Conta"},
+    "No imported movements found.": {"en-us": "No imported movements found.", "pt-pt": "Não foram encontrados movimentos importados."},
+    "OK": {"en-us": "OK", "pt-pt": "OK"},
+    "Inconsistent": {"en-us": "Inconsistent", "pt-pt": "Inconsistente"},
+    "Movements": {"en-us": "Movements", "pt-pt": "Movimentos"},
+    "Period": {"en-us": "Period", "pt-pt": "Período"},
+    "Opening balance": {"en-us": "Opening balance", "pt-pt": "Saldo inicial"},
+    "Sum of movements": {"en-us": "Sum of movements", "pt-pt": "Soma dos movimentos"},
+    "Expected balance": {"en-us": "Expected balance", "pt-pt": "Saldo esperado"},
+    "Final balance": {"en-us": "Final balance", "pt-pt": "Saldo final"},
+    "Difference": {"en-us": "Difference", "pt-pt": "Diferença"},
+    "Previous balance": {"en-us": "Previous balance", "pt-pt": "Saldo anterior"},
+    "Movements where the balance doesn't match": {"en-us": "Movements where the balance doesn't match", "pt-pt": "Movimentos em que o saldo não coincide"},
+    "The sum of all movements matches the final balance.": {"en-us": "The sum of all movements matches the final balance.", "pt-pt": "A soma de todos os movimentos coincide com o saldo final."},
+    "The sum of all movements doesn't match the final balance. Some movements may be missing.": {"en-us": "The sum of all movements doesn't match the final balance. Some movements may be missing.", "pt-pt": "A soma de todos os movimentos não coincide com o saldo final. Poderão faltar movimentos."},
 }
 
 export function i18n(text) {

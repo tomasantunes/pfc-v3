@@ -1,6 +1,7 @@
 import React, {useState, useEffect} from 'react';
 import FileUploader from './FileUploader';
 import Navbar from './Navbar';
+import AccountIntegrityButton from './AccountIntegrity';
 import axios from 'axios';
 import config from '../config';
 import {i18n} from '../libs/translations';
@@ -352,6 +353,7 @@ export default function Revolut() {
     <>
       <Navbar />
       <div className="container">
+        <AccountIntegrityButton endpoint="/revolut/test-account-integrity" />
         <div className="col-md-4">
           <form onSubmit={submitCsvFile} className="revolut-form mb-3">
             <h3>{i18n("Import CSV Revolut")}</h3>
