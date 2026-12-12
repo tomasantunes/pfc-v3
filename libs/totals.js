@@ -27,7 +27,8 @@ const TOTALS_FIELDS = [
   "net_worth",
 ];
 
-const ACCOUNT_FIELDS = TOTALS_FIELDS.filter((f) => f != "net_worth");
+// The net worth is always calculated from the balances, never typed in.
+const EDITABLE_FIELDS = TOTALS_FIELDS.filter((f) => f != "net_worth");
 
 const SNAPSHOT_GRACE_DAYS = 7;
 
@@ -149,8 +150,7 @@ function computedNetWorth(balances) {
     balances.santander + balances.savings + balances.revolut;
 }
 
-// A null netWorth means there's no saved one: it's worked out from the balances.
-function buildTotals(flows, balances, previousSavings, netWorth) {
+function buildTotals(flows, balances, previousSavings) {
   const savingsChange = previousSavings === null ? 0 : balances.savings - previousSavings;
   const totals = {
     bpi_return: n(flows.bpi.inflow),
@@ -171,7 +171,7 @@ function buildTotals(flows, balances, previousSavings, netWorth) {
     revolut_return: n(flows.revolutCash.inflow) + n(flows.revolutSales.gain),
     revolut_expense: n(flows.revolutCash.expense) + n(flows.revolutSales.loss),
     revolut_balance: balances.revolut,
-    net_worth: (netWorth === null || netWorth === undefined) ? computedNetWorth(balances) : n(netWorth),
+    net_worth: computedNetWorth(balances),
   };
   for (const key of TOTALS_FIELDS) {
     totals[key] = round2(totals[key]);
@@ -179,15 +179,11 @@ function buildTotals(flows, balances, previousSavings, netWorth) {
   return totals;
 }
 
-// Totals for a net worth being saved now. Must run before the new net worth
-// snapshot is inserted, so the period starts at the previous save.
-async function computeTotals(con, netWorth) {
+// Totals as of now, for the period since the previous totals row (or the last
+// month if there's none).
+async function computeTotals(con) {
   const lastTotals = await one(con, "SELECT DATE(dt_saved_at) AS start, savings_balance FROM totals ORDER BY dt_saved_at DESC, id DESC LIMIT 1");
   let start = lastTotals.start;
-  if (!start) {
-    const lastSnapshot = await one(con, "SELECT DATE(created_at) AS start FROM net_worth_snapshots ORDER BY created_at DESC LIMIT 1");
-    start = lastSnapshot.start;
-  }
   if (!start) {
     start = (await one(con, "SELECT CURDATE() - INTERVAL 1 MONTH AS start")).start;
   }
@@ -195,7 +191,30 @@ async function computeTotals(con, netWorth) {
 
   const [flows, balances] = await Promise.all([getFlows(con, start, end), getBalances(con, null)]);
   const previousSavings = lastTotals.start ? n(lastTotals.savings_balance) : null;
-  return buildTotals(flows, balances, previousSavings, netWorth);
+  return buildTotals(flows, balances, previousSavings);
+}
+
+// Recalculates the net worth of a row after its values were edited, from the
+// balances in the row plus Polymarket, which has no column of its own and so
+// comes from the snapshot of the row's month.
+async function refreshNetWorth(con, id) {
+  const g = SNAPSHOT_GRACE_DAYS;
+  const row = await one(con,
+    `SELECT totals.*, DATE_FORMAT(dt_saved_at - INTERVAL ${g} DAY, '%Y-%m-01') + INTERVAL 1 MONTH AS month_end
+     FROM totals WHERE id = ?`, [id]);
+  const polymarket = await one(con,
+    `SELECT balance FROM polymarket_portfolio_snapshot
+     WHERE created_at < DATE(?) + INTERVAL ${g} DAY ORDER BY created_at DESC, id DESC LIMIT 1`, [row.month_end]);
+  const netWorth = computedNetWorth({
+    bpi: n(row.bpi_balance),
+    t212: n(row.t212_balance),
+    coinbase: n(row.coinbase_balance),
+    polymarket: n(polymarket.balance),
+    santander: n(row.santander_balance),
+    savings: n(row.savings_balance),
+    revolut: n(row.revolut_balance),
+  });
+  await con.query("UPDATE totals SET net_worth = ? WHERE id = ?", [round2(netWorth), id]);
 }
 
 async function insertTotals(con, totals, savedAt) {
@@ -218,9 +237,7 @@ function monthStart(year, month) {
 // month. A month's row is the one saved between the 1st of the next month and
 // the end of the next month (shifted by SNAPSHOT_GRACE_DAYS); if there's none,
 // a row is added, dated the 1st of the next month. The date of existing rows
-// is kept, and so is their net worth unless it's 0 or empty. A missing net
-// worth comes from the net worth saved for that month or, if there's none,
-// from the month's balances.
+// is kept.
 async function recalculateAllTotals(con) {
   const first = await one(con, `
     SELECT MIN(d) AS first_date FROM (
@@ -237,7 +254,7 @@ async function recalculateAllTotals(con) {
       UNION ALL SELECT MIN(DATE(created_at)) FROM santander
     ) dates`);
 
-  const summary = {months: 0, inserted: 0, updated: 0, duplicates: [], net_worth_filled: [], first_month: null, last_month: null};
+  const summary = {months: 0, inserted: 0, updated: 0, duplicates: [], first_month: null, last_month: null};
   if (!first.first_date) return summary;
 
   const today = String((await one(con, "SELECT CURDATE() AS today")).today);
@@ -256,37 +273,23 @@ async function recalculateAllTotals(con) {
 
     const [flows, balances] = await Promise.all([getFlows(con, start, end), getBalances(con, end)]);
 
-    // Net worth saved for that month, if any.
-    const snapshot = await one(con,
-      `SELECT net_worth FROM net_worth_snapshots
-       WHERE created_at >= DATE(?) + INTERVAL ${g} DAY - INTERVAL 1 MONTH AND created_at < DATE(?) + INTERVAL ${g} DAY
-       ORDER BY created_at DESC LIMIT 1`, [end, end]);
-    const savedNetWorth = n(snapshot.net_worth) != 0 ? snapshot.net_worth : null;
-
     const [existing] = await con.query(
-      `SELECT id, dt_saved_at, net_worth FROM totals
+      `SELECT id, dt_saved_at FROM totals
        WHERE dt_saved_at >= DATE(?) + INTERVAL ${g} DAY - INTERVAL 1 MONTH AND dt_saved_at < DATE(?) + INTERVAL ${g} DAY
        ORDER BY dt_saved_at DESC, id DESC`, [end, end]);
 
+    const totals = buildTotals(flows, balances, previousSavings);
+
     if (existing.length > 0) {
-      const row = existing[0];
-      const keepNetWorth = n(row.net_worth) != 0;
-      const totals = buildTotals(flows, balances, previousSavings, keepNetWorth ? row.net_worth : savedNetWorth);
-      const fields = keepNetWorth ? ACCOUNT_FIELDS : TOTALS_FIELDS;
       await con.query(
-        "UPDATE totals SET " + fields.map((f) => f + " = ?").join(", ") + " WHERE id = ?",
-        [...fields.map((f) => totals[f]), row.id]);
-      if (!keepNetWorth) {
-        summary.net_worth_filled.push({month: start.slice(0, 7), net_worth: totals.net_worth, source: savedNetWorth === null ? "balances" : "saved"});
-      }
+        "UPDATE totals SET " + TOTALS_FIELDS.map((f) => f + " = ?").join(", ") + " WHERE id = ?",
+        [...TOTALS_FIELDS.map((f) => totals[f]), existing[0].id]);
       summary.updated++;
       if (existing.length > 1) {
         summary.duplicates.push({month: start.slice(0, 7), rows: existing.map((r) => r.dt_saved_at)});
       }
     }
     else {
-      const totals = buildTotals(flows, balances, previousSavings, savedNetWorth);
-      summary.net_worth_filled.push({month: start.slice(0, 7), net_worth: totals.net_worth, source: savedNetWorth === null ? "balances" : "saved"});
       await insertTotals(con, totals, end + " 00:00:00");
       summary.inserted++;
     }
@@ -303,14 +306,16 @@ async function recalculateAllTotals(con) {
 }
 
 module.exports = {
-  TOTALS_FIELDS,
+  EDITABLE_FIELDS,
   computeTotals,
   insertTotals,
+  refreshNetWorth,
   recalculateAllTotals,
   default: {
-    TOTALS_FIELDS,
+    EDITABLE_FIELDS,
     computeTotals,
     insertTotals,
+    refreshNetWorth,
     recalculateAllTotals,
   }
 };

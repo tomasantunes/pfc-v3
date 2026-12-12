@@ -91,12 +91,12 @@ router.post("/save-net-worth", async (req, res) => {
     return;
   }
 
-  // The totals are worked out before the new snapshot is inserted, so their
-  // period starts at the previous save. Both rows are saved together.
+  // The snapshot is only for the Home page: the totals row gets its own net
+  // worth, calculated from the balances. Both rows are saved together.
   const connection = await con2.getConnection();
   try {
     await connection.beginTransaction();
-    var monthTotals = await totals.computeTotals(connection, net_worth);
+    var monthTotals = await totals.computeTotals(connection);
     var sql = "INSERT INTO net_worth_snapshots (net_worth) VALUES (?)";
     await connection.query(sql, [net_worth]);
     await totals.insertTotals(connection, monthTotals);

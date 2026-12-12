@@ -1,7 +1,7 @@
 var express = require('express');
 var router = express.Router();
 const database = require('../libs/database');
-const {TOTALS_FIELDS, recalculateAllTotals} = require('../libs/totals');
+const {EDITABLE_FIELDS, refreshNetWorth, recalculateAllTotals} = require('../libs/totals');
 
 var {con, con2} = database.getMySQLConnections();
 
@@ -31,7 +31,7 @@ router.post("/update-totals", async (req, res) => {
   var fields = [];
   var values = [];
 
-  for (var key of TOTALS_FIELDS) {
+  for (var key of EDITABLE_FIELDS) {
     if (req.body[key] === undefined) continue;
     var value = Number(req.body[key]);
     if (req.body[key] === "" || isNaN(value)) {
@@ -56,18 +56,28 @@ router.post("/update-totals", async (req, res) => {
     return;
   }
 
+  values.push(id);
+
+  const connection = await con2.getConnection();
   try {
-    values.push(id);
-    var [result] = await con2.query("UPDATE totals SET " + fields.join(", ") + " WHERE id = ?", values);
+    await connection.beginTransaction();
+    var [result] = await connection.query("UPDATE totals SET " + fields.join(", ") + " WHERE id = ?", values);
     if (result.affectedRows < 1) {
+      await connection.rollback();
       res.json({status: "NOK", error: "Totals row not found."});
       return;
     }
+    await refreshNetWorth(connection, id);
+    await connection.commit();
     res.json({status: "OK", data: "Totals have been updated."});
   }
   catch (err) {
+    await connection.rollback();
     console.log(err);
     res.json({status: "NOK", error: "There was an error updating the totals."});
+  }
+  finally {
+    connection.release();
   }
 });
 

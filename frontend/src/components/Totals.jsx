@@ -23,10 +23,8 @@ const METRICS = [
   {key: "balance", label: "Balance"},
 ];
 
-const FIELDS = [
-  ...ACCOUNTS.flatMap((a) => METRICS.map((m) => a.key + "_" + m.key)),
-  "net_worth",
-];
+// Net worth isn't here: the server always calculates it from the balances.
+const FIELDS = ACCOUNTS.flatMap((a) => METRICS.map((m) => a.key + "_" + m.key));
 
 function fmt(value) {
   return Number(value || 0).toFixed(2);
@@ -90,7 +88,7 @@ export default function Totals() {
   function recalculateTotals() {
     MySwal.fire({
       title: i18n("Recalculate all months?"),
-      text: i18n("Return, expense and balance of every month until last month will be recalculated from the movements and snapshots. Manual edits to these values will be overwritten. Net worth is kept."),
+      text: i18n("Every month until last month will be recalculated from the movements and snapshots, including the net worth. Manual edits will be overwritten."),
       icon: "warning",
       showCancelButton: true,
       confirmButtonText: i18n("Recalculate"),
@@ -118,14 +116,6 @@ export default function Totals() {
                       <tr><td>{i18n("Rows added")}</td><td>{s.inserted}</td></tr>
                     </tbody>
                   </table>
-                }
-                {s.net_worth_filled.filter((f) => f.source == "balances").length > 0 &&
-                  <div className="text-start">
-                    <p><b>{i18n("No net worth was saved for these months, so it was calculated from the account balances:")}</b></p>
-                    <ul>
-                      {s.net_worth_filled.filter((f) => f.source == "balances").map((f) => <li key={f.month}>{f.month}: {Number(f.net_worth).toFixed(2)}</li>)}
-                    </ul>
-                  </div>
                 }
                 {s.duplicates.length > 0 &&
                   <div className="text-start">
@@ -158,7 +148,7 @@ export default function Totals() {
       <Navbar />
       <div className="container-fluid">
         <h3 className="mt-3">{i18n("Totals")}</h3>
-        <p><small>{i18n("A row is added each time you save the net worth on the Home page.")}</small></p>
+        <p><small>{i18n("A row is added each time you save the net worth on the Home page. The net worth shown here is always calculated from the balances of the month.")}</small></p>
         <div className="mb-3">
           <button type="button" className="btn btn-secondary" onClick={recalculateTotals} disabled={editingId !== null}>{i18n("Recalculate All Months")}</button>
         </div>
@@ -181,7 +171,7 @@ export default function Totals() {
             </thead>
             <tbody>
               {rows.length < 1 &&
-                <tr><td colSpan={FIELDS.length + 2}>{i18n("No totals saved yet.")}</td></tr>
+                <tr><td colSpan={FIELDS.length + 3}>{i18n("No totals saved yet.")}</td></tr>
               }
               {rows.map((row) => (
                 editingId == row.id ? (
@@ -194,6 +184,7 @@ export default function Totals() {
                         <input type="text" className="form-control form-control-sm" style={{minWidth: "6em"}} value={draft[f]} onChange={(e) => changeDraft(f, e.target.value)} />
                       </td>
                     ))}
+                    <td className="text-end">{fmt(row.net_worth)}</td>
                     <td className="text-nowrap">
                       <button className="btn btn-sm btn-primary me-1" onClick={saveRow}>{i18n("Save")}</button>
                       <button className="btn btn-sm btn-secondary" onClick={cancelEditing}>{i18n("Cancel")}</button>
@@ -205,6 +196,7 @@ export default function Totals() {
                     {FIELDS.map((f) => (
                       <td key={f} className="text-end">{fmt(row[f])}</td>
                     ))}
+                    <td className="text-end">{fmt(row.net_worth)}</td>
                     <td>
                       <button className="btn btn-sm btn-primary" onClick={() => startEditing(row)} disabled={editingId !== null}>{i18n("Edit")}</button>
                     </td>

@@ -205,9 +205,8 @@ var translations = {
     "Saved at": {"en-us": "Saved at", "pt-pt": "Guardado em"},
     "Recalculate All Months": {"en-us": "Recalculate All Months", "pt-pt": "Recalcular Todos os Meses"},
     "Recalculate all months?": {"en-us": "Recalculate all months?", "pt-pt": "Recalcular todos os meses?"},
-    "Return, expense and balance of every month until last month will be recalculated from the movements and snapshots. Manual edits to these values will be overwritten. Net worth is kept.": {"en-us": "Return, expense and balance of every month until last month will be recalculated from the movements and snapshots. Manual edits to these values will be overwritten. Net worth is kept.", "pt-pt": "O retorno, a despesa e o saldo de todos os meses até ao mês passado serão recalculados a partir dos movimentos e resumos. As edições manuais destes valores serão substituídas. O património é mantido."},
+    "Every month until last month will be recalculated from the movements and snapshots, including the net worth. Manual edits will be overwritten.": {"en-us": "Every month until last month will be recalculated from the movements and snapshots, including the net worth. Manual edits will be overwritten.", "pt-pt": "Todos os meses até ao mês passado serão recalculados a partir dos movimentos e resumos, incluindo o património. As edições manuais serão substituídas."},
     "Recalculate": {"en-us": "Recalculate", "pt-pt": "Recalcular"},
-    "No net worth was saved for these months, so it was calculated from the account balances:": {"en-us": "No net worth was saved for these months, so it was calculated from the account balances:", "pt-pt": "Não foi guardado património para estes meses, por isso foi calculado a partir dos saldos das contas:"},
     "Recalculating...": {"en-us": "Recalculating...", "pt-pt": "A recalcular..."},
     "Totals recalculated": {"en-us": "Totals recalculated", "pt-pt": "Totais recalculados"},
     "No movements or snapshots found.": {"en-us": "No movements or snapshots found.", "pt-pt": "Não foram encontrados movimentos nem resumos."},
@@ -218,7 +217,7 @@ var translations = {
     "Cancel": {"en-us": "Cancel", "pt-pt": "Cancelar"},
     "Totals have been updated.": {"en-us": "Totals have been updated.", "pt-pt": "Os totais foram atualizados."},
     "No totals saved yet.": {"en-us": "No totals saved yet.", "pt-pt": "Ainda não foram guardados totais."},
-    "A row is added each time you save the net worth on the Home page.": {"en-us": "A row is added each time you save the net worth on the Home page.", "pt-pt": "É adicionada uma linha sempre que guarda o património na página inicial."},
+    "A row is added each time you save the net worth on the Home page. The net worth shown here is always calculated from the balances of the month.": {"en-us": "A row is added each time you save the net worth on the Home page. The net worth shown here is always calculated from the balances of the month.", "pt-pt": "É adicionada uma linha sempre que guarda o património na página inicial. O património aqui apresentado é sempre calculado a partir dos saldos do mês."},
 }
 
 export function i18n(text) {
